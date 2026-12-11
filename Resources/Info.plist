@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.wakeupjeff-ai.siri-remote-voice</string>
+    <key>CFBundleName</key><string>Siri Remote Voice</string>
+    <key>CFBundleDisplayName</key><string>Siri Remote Voice</string>
+    <key>CFBundleExecutable</key><string>SiriRemoteVoice</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+    <key>CFBundleVersion</key><string>__BUILD__</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHumanReadableCopyright</key><string>© 2026 Jeff. Uses code from Siri Remote for Vibe Coding © 2026 Wenqian Zhang. GPL-3.0-or-later.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>读取 Siri Remote 遥控器的电池电量。</string>
+    <key>NSAppleEventsUsageDescription</key><string>切换桌面需要通过「系统事件」发送一次方向键。</string>
+</dict>
+</plist>

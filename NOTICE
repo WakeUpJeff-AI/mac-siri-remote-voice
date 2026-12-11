@@ -1,0 +1,51 @@
+Siri Remote Voice (mac-siri-remote-voice)
+Copyright (C) 2026 Jeff
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY. The full
+licence text is in LICENSE.
+
+
+Code from "Siri Remote for Vibe Coding"
+---------------------------------------
+This project exists because of "Siri Remote for Vibe Coding"
+(https://github.com/doer-ee/Siri-Remote-for-Vibe-Coding), Copyright (C) 2026 Wenqian Zhang,
+licensed GPL-3.0-or-later. That project worked out how to read the Siri Remote's microphone on a
+Mac. The following files here are copied or adapted from its commit
+4022d8d6015cd1d4a1fa7aafdef8dbf79ca4854e and stay under GPL-3.0-or-later:
+
+  Remote microphone capture and decoding
+    Sources/SRVCore/Voice/VoiceFrameParser.swift   from VoiceFrameParser.swift; modified here
+    Sources/SRVCore/Voice/PklgTailReader.swift     from PklgTailReader.swift; modified here
+    Sources/App/Voice/OpusVoiceDecoder.swift       from OpusVoiceDecoder.swift and opus_shim.h;
+                                                   modified here (16 kHz output)
+    Sources/SRVCore/Voice/VoiceAudio.swift         the gap-concealment rule follows
+                                                   SiriRemoteMicRouter.swift
+    Sources/SRVCore/Voice/TranscriptionRequest.swift
+                                                   the request shape follows
+                                                   VoiceTranscriptionClient.swift
+
+  Buttons, touch surface and actions
+    Sources/SRVCore/Engine/CircularScroll.swift    copied from SiriRemoteCore/CircularScroll.swift
+                                                   (`public` removed)
+    Sources/SRVCore/Engine/TouchLogic.swift        curves adapted from app/TouchHandler.swift
+    Sources/App/Input/TouchInput.swift             adapted from app/TouchHandler.swift and
+                                                   app/CursorController.swift
+    Sources/App/Input/ActionRunner.swift           media keys, desktop switching and window
+                                                   control adapted from app/MediaController.swift,
+                                                   app/Spaces.swift and app/WindowControl.swift
+    Sources/SRVCore/Model/RemoteControl.swift      the HID button table follows `identifyButton`
+    Sources/App/Input/MultitouchSupport.h          private-framework header taken from that
+                                                   project; its own note reads "Original by Nathan
+                                                   Vander Wilt, adapted for SiriRemote project"
+
+Everything else in this repository (the menu bar app, the root capture helper and its socket
+protocol, modes and bindings, the app wheel, settings, history, the build and install scripts)
+was written for this project and is Copyright (C) 2026 Jeff, GPL-3.0-or-later.
+
+
+Opus
+----
+The app is statically linked with libopus (https://opus-codec.org), which decodes the remote's
+audio. libopus is under a BSD licence; its text is in Opus-LICENSE.txt.

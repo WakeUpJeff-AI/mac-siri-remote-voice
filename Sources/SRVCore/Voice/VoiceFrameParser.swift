@@ -1,0 +1,91 @@
+//
+//  VoiceFrameParser.swift
+//
+//  Parser for PacketLogger's `convert -s -f nhdr` line format. The connection handle is
+//  intentionally not hard-coded: it changes after Bluetooth reconnects.
+//
+import Foundation
+
+struct RemoteVoiceFrame {
+    let connectionHandle: String
+    let attributeHandle: UInt16
+    let sequence: UInt16
+    let opusPayload: Data
+}
+
+enum VoiceFrameParser {
+    private static let notificationSignature: [UInt8] = [0x04, 0x00, 0x1B]
+    static func parse(_ line: String) -> RemoteVoiceFrame? {
+        let fields = line.split(whereSeparator: { $0.isWhitespace })
+        guard let directionIndex = fields.firstIndex(of: "RECV"),
+              directionIndex >= 1,
+              directionIndex + 1 < fields.count else {
+            return nil
+        }
+
+        let handle = String(fields[directionIndex - 1])
+        guard handle.hasPrefix("0x"), handle.count == 6 else { return nil }
+
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(fields.count - directionIndex - 1)
+        for field in fields[(directionIndex + 1)...] {
+            guard field.count == 2, let byte = UInt8(field, radix: 16) else { return nil }
+            bytes.append(byte)
+        }
+
+        return parse(bytes: bytes, handle: handle)
+    }
+
+    /// Core extractor shared by the text path and the binary `.pklg` path. `bytes` must be a
+    /// buffer that contains the ATT notification signature `04 00 1B` and a notification value
+    /// matching the remote's exact sequence/length/Opus framing. ATT value handles are allocated
+    /// by each remote's GATT layout, so they must be retained as metadata rather than whitelisted.
+    /// For the text path this is the whole
+    /// raw ACL packet; for the binary path it is the reassembled L2CAP PDU. The logic beyond the
+    /// signature — sequence, Opus length, TOC 0xB8 — is identical, so both paths decode the same
+    /// frames (verified: cap_mic.pklg → 804 frames, byte-for-byte with the text capture).
+    static func parse(bytes: [UInt8], handle: String) -> RemoteVoiceFrame? {
+        guard let signatureIndex = firstIndex(of: notificationSignature, in: bytes),
+              signatureIndex + notificationSignature.count + 2 <= bytes.count else { return nil }
+        let attributeIndex = signatureIndex + notificationSignature.count
+        let attributeHandle = UInt16(bytes[attributeIndex])
+            | (UInt16(bytes[attributeIndex + 1]) << 8)
+        let valueIndex = attributeIndex + 2
+        guard valueIndex + 5 <= bytes.count else { return nil }
+
+        let sequence = UInt16(bytes[valueIndex + 2])
+            | (UInt16(bytes[valueIndex + 3]) << 8)
+        let opusLength = Int(bytes[valueIndex + 4])
+        let opusIndex = valueIndex + 5
+        guard opusLength >= 2, opusIndex + opusLength <= bytes.count else { return nil }
+
+        let payload = Array(bytes[opusIndex..<(opusIndex + opusLength)])
+        guard payload.first == 0xB8 else { return nil }
+        return RemoteVoiceFrame(connectionHandle: handle,
+                                attributeHandle: attributeHandle,
+                                sequence: sequence,
+                                opusPayload: Data(payload))
+    }
+
+    /// Strict variant for a reassembled L2CAP PDU (`[len u16][cid u16][ATT…]`): the ATT
+    /// Handle-Value-Notification must sit exactly at the start of the PDU on CID 0x0004 and the
+    /// L2CAP length must match, so payload bytes from other channels or devices that merely contain
+    /// `04 00 1B` are never mistaken for remote voice (security review M1).
+    static func parse(pdu: [UInt8], handle: String) -> RemoteVoiceFrame? {
+        guard pdu.count >= 12, pdu[2] == 0x04, pdu[3] == 0x00, pdu[4] == 0x1B else { return nil }
+        let l2capLength = Int(pdu[0]) | (Int(pdu[1]) << 8)
+        guard l2capLength >= 8, 4 + l2capLength <= pdu.count else { return nil }
+        // Only the declared PDU is considered; anything after it is ignored.
+        return parse(bytes: Array(pdu.prefix(4 + l2capLength)), handle: handle)
+    }
+
+    private static func firstIndex(of needle: [UInt8], in haystack: [UInt8]) -> Int? {
+        guard !needle.isEmpty, haystack.count >= needle.count else { return nil }
+        for start in 0...(haystack.count - needle.count) {
+            if haystack[start..<(start + needle.count)].elementsEqual(needle) {
+                return start
+            }
+        }
+        return nil
+    }
+}

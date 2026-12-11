@@ -1,0 +1,8 @@
+build/
+dist/
+.build/
+.swiftpm/
+*.pklg
+*.wav
+.DS_Store
+.claude/
